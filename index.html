@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nepali Cards">
+<title>Nepali Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Nepali:ital@0;1&family=Inter:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { -webkit-box-sizing: border-box; box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f0e17;
+    --surface:   #1a1829;
+    --card-front:#1f1d30;
+    --card-back: #16213e;
+    --accent:    #e8a045;
+    --accent2:   #c96dab;
+    --accent3:   #5fc5c0;
+    --text:      #f0ede8;
+    --muted:     #8b87a0;
+    --border:    rgba(255,255,255,0.07);
+  }
+
+  html { height: -webkit-fill-available; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: center;
+    align-items: center;
+    padding: 0 0 60px;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    padding: 28px 24px 20px;
+    text-align: center;
+    position: relative;
+  }
+  header::after {
+    content: '';
+    display: block;
+    height: 1px;
+    background: -webkit-linear-gradient(left, transparent, #e8a045, #c96dab, transparent);
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+    margin-top: 20px;
+    opacity: 0.5;
+  }
+  .header-eyebrow {
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: 32px;
+    font-weight: 400;
+    letter-spacing: -0.5px;
+    background: -webkit-linear-gradient(135deg, #e8a045 0%, #c96dab 100%);
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* ── Category Pills ── */
+  .categories {
+    display: -webkit-flex;
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 20px;
+    width: 100%;
+    scrollbar-width: none;
+  }
+  .categories::-webkit-scrollbar { display: none; }
+  .cat-pill {
+    -webkit-flex-shrink: 0;
+    flex-shrink: 0;
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-right: 8px;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-transition: all 0.2s;
+    transition: all 0.2s;
+  }
+  .cat-pill:last-child { margin-right: 0; }
+  .cat-pill.active {
+    background: var(--accent);
+    color: #0f0e17;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ── Progress bar ── */
+  .progress-wrap {
+    width: calc(100% - 40px);
+    margin: 0 20px 6px;
+  }
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: -webkit-linear-gradient(left, #e8a045, #c96dab);
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    -webkit-transition: width 0.4s ease;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-justify-content: space-between;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+
+  /* ── Card scene ── */
+  .scene {
+    width: calc(100% - 40px);
+    max-width: 420px;
+    height: 300px;
+    -webkit-perspective: 1000px;
+    perspective: 1000px;
+    margin: 16px auto 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    /* isolate stacking context for Safari */
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+  }
+
+  .card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    -webkit-transform-style: preserve-3d;
+    transform-style: preserve-3d;
+    -webkit-transition: -webkit-transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+    transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+    /* force GPU layer */
+    -webkit-transform: translateZ(0) rotateY(0deg);
+    transform: translateZ(0) rotateY(0deg);
+  }
+  .card.flipped {
+    -webkit-transform: translateZ(0) rotateY(180deg);
+    transform: translateZ(0) rotateY(180deg);
+  }
+
+  .card-face {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    padding: 28px;
+    overflow: hidden;
+    /* GPU composite */
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+  }
+
+  /* front */
+  .card-front { background: var(--card-front); }
+  .card-front::before {
+    content: '';
+    position: absolute;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,160,69,0.12) 0%, transparent 70%);
+    top: -60px; right: -60px;
+    pointer-events: none;
+  }
+  .card-front::after {
+    content: '';
+    position: absolute;
+    width: 150px; height: 150px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,109,171,0.1) 0%, transparent 70%);
+    bottom: -40px; left: -40px;
+    pointer-events: none;
+  }
+
+  /* back — must use -webkit-transform for Safari */
+  .card-back {
+    background: var(--card-back);
+    -webkit-transform: translateZ(0) rotateY(180deg);
+    transform: translateZ(0) rotateY(180deg);
+  }
+  .card-back::before {
+    content: '';
+    position: absolute;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(95,197,192,0.12) 0%, transparent 70%);
+    top: -60px; left: -60px;
+    pointer-events: none;
+  }
+
+  .face-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    position: absolute;
+    top: 18px;
+    left: 28px;
+  }
+  .tap-hint {
+    font-size: 10px;
+    color: var(--muted);
+    position: absolute;
+    bottom: 16px;
+    right: 22px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    opacity: 0.6;
+  }
+
+  /* Nepali script */
+  .nepali-word {
+    font-family: 'Tiro Devanagari Nepali', serif;
+    font-size: 60px;
+    color: var(--text);
+    line-height: 1.1;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+  .nepali-category-badge {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 10px;
+    background: rgba(232,160,69,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(232,160,69,0.3);
+    margin-top: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Back content */
+  .back-english {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: 34px;
+    font-style: italic;
+    color: var(--accent3);
+    text-align: center;
+    line-height: 1.2;
+    position: relative;
+    z-index: 1;
+  }
+  .back-romanized {
+    font-size: 20px;
+    font-weight: 300;
+    color: var(--text);
+    margin-top: 10px;
+    letter-spacing: 1px;
+    position: relative;
+    z-index: 1;
+  }
+  .back-pronunciation {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-style: italic;
+    position: relative;
+    z-index: 1;
+  }
+  .back-nepali-small {
+    font-family: 'Tiro Devanagari Nepali', serif;
+    font-size: 22px;
+    color: var(--muted);
+    margin-top: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .back-note {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-top: 8px;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: rgba(201,109,171,0.1);
+    border: 1px solid rgba(201,109,171,0.25);
+    position: relative;
+    z-index: 1;
+  }
+  .back-note:empty { display: none; }
+
+  /* ── Controls ── */
+  .controls {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    margin-top: 20px;
+    width: calc(100% - 40px);
+    max-width: 420px;
+  }
+  .btn {
+    height: 52px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    -webkit-transition: all 0.18s;
+    transition: all 0.18s;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .btn-nav { width: 52px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .btn-flip {
+    -webkit-flex: 1;
+    flex: 1;
+    margin: 0 12px;
+    background: -webkit-linear-gradient(135deg, #e8a045 0%, #c96dab 100%);
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    color: #0f0e17;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border: none;
+  }
+  .btn:active { -webkit-transform: scale(0.95); transform: scale(0.95); }
+
+  /* ── Known / Unknown buttons ── */
+  .feedback {
+    display: -webkit-flex;
+    display: flex;
+    margin-top: 14px;
+    width: calc(100% - 40px);
+    max-width: 420px;
+  }
+  .btn-known, .btn-unknown {
+    -webkit-flex: 1;
+    flex: 1;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    -webkit-transition: all 0.18s;
+    transition: all 0.18s;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .btn-unknown { margin-right: 12px; color: #e06b8b; }
+  .btn-known   { color: #4ecca3; }
+
+  /* ── Stats strip ── */
+  .stats {
+    display: -webkit-flex;
+    display: flex;
+    margin-top: 20px;
+    width: calc(100% - 40px);
+    max-width: 420px;
+  }
+  .stat-box {
+    -webkit-flex: 1;
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-box + .stat-box { margin-left: 12px; }
+  .stat-val { font-size: 20px; font-weight: 600; }
+  .stat-label { font-size: 10px; color: var(--muted); margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+  .stat-known   .stat-val { color: #4ecca3; }
+  .stat-unknown .stat-val { color: #e06b8b; }
+  .stat-left    .stat-val { color: var(--accent); }
+
+  /* ── Shuffle toggle ── */
+  .shuffle-row {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .toggle {
+    width: 36px; height: 20px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    position: relative;
+    -webkit-transition: background 0.2s;
+    transition: background 0.2s;
+    margin-right: 8px;
+  }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle::after {
+    content: '';
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 2px; left: 2px;
+    -webkit-transition: left 0.2s;
+    transition: left 0.2s;
+  }
+  .toggle.on::after { left: 18px; }
+
+  /* celebration */
+  @-webkit-keyframes pop { 0%{-webkit-transform:scale(1)} 50%{-webkit-transform:scale(1.06)} 100%{-webkit-transform:scale(1)} }
+  @keyframes pop         { 0%{transform:scale(1)} 50%{transform:scale(1.06)} 100%{transform:scale(1)} }
+  .pop { -webkit-animation: pop 0.3s ease; animation: pop 0.3s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="header-eyebrow">Learn Nepali</p>
+  <h1>नेपाली शब्दहरू</h1>
+  <p class="subtitle">Vowels · Consonants · Words — tap to reveal</p>
+</header>
+
+<div class="categories" id="catBar"></div>
+
+<div class="progress-wrap">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="progress-label"><span id="progressText">Card 1 of 1</span><span id="progressPct">0%</span></div>
+</div>
+
+<div class="scene" id="scene">
+  <div class="card" id="card">
+    <div class="card-face card-front">
+      <span class="face-label">Nepali</span>
+      <div class="nepali-word" id="frontWord"></div>
+      <div class="nepali-category-badge" id="frontCat"></div>
+      <span class="tap-hint">tap to reveal ↩</span>
+    </div>
+    <div class="card-face card-back">
+      <span class="face-label">English</span>
+      <div class="back-english" id="backEnglish"></div>
+      <div class="back-romanized" id="backRoman"></div>
+      <div class="back-pronunciation" id="backPronun"></div>
+      <div class="back-nepali-small" id="backNepaliSmall"></div>
+      <div class="back-note" id="backNote"></div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn btn-nav" id="btnPrev" title="Previous">←</button>
+  <button class="btn btn-flip" id="btnFlip">Flip Card</button>
+  <button class="btn btn-nav" id="btnNext" title="Next">→</button>
+</div>
+
+<div class="feedback">
+  <button class="btn-unknown" id="btnUnknown">✗ &nbsp;Still Learning</button>
+  <button class="btn-known"   id="btnKnown">✓ &nbsp;Got It!</button>
+</div>
+
+<div class="stats">
+  <div class="stat-box stat-known"><div class="stat-val" id="sKnown">0</div><div class="stat-label">Known</div></div>
+  <div class="stat-box stat-left"><div class="stat-val" id="sLeft">0</div><div class="stat-label">Remaining</div></div>
+  <div class="stat-box stat-unknown"><div class="stat-val" id="sUnknown">0</div><div class="stat-label">Learning</div></div>
+</div>
+
+<div class="shuffle-row" id="shuffleRow">
+  <div class="toggle" id="shuffleToggle"></div>
+  <span>Shuffle mode</span>
+</div>
+
+<script>
+var ALL_CARDS = [
+  // ── Vowels ──
+  { nepali:'अ',  roman:'A',      english:'Short "a" — like "u" in "fun"',         pronun:'uh',          cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'आ',  roman:'Aa',     english:'Long "aa" — like "a" in "father"',       pronun:'aah',         cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'इ',  roman:'I',      english:'Short "i" — like "i" in "bit"',          pronun:'ih',          cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'ई',  roman:'Ii',     english:'Long "ee" — like "ee" in "see"',         pronun:'eee',         cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'उ',  roman:'U',      english:'Short "u" — like "u" in "put"',          pronun:'uh / oo',     cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'ऊ',  roman:'Uu',     english:'Long "oo" — like "oo" in "food"',        pronun:'ooo',         cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'ए',  roman:'E',      english:'"ay" — like "a" in "cake"',              pronun:'ay',          cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'ऐ',  roman:'Ai',     english:'"ai" — like "ai" in "aisle"',            pronun:'eye',         cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'ओ',  roman:'O',      english:'"o" — like "o" in "go"',                 pronun:'oh',          cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'औ',  roman:'Au',     english:'"au" — like "ou" in "out"',              pronun:'ow',          cat:'Vowels',     note:'Independent vowel' },
+  { nepali:'अं', roman:'Am',     english:'Nasal "ang" — like "un" in "uncle"',     pronun:'uhng',        cat:'Vowels',     note:'Anusvara — nasal vowel' },
+  { nepali:'अः', roman:'Ah',     english:'Aspirated breath — soft "h" after vowel',pronun:'uh-h',        cat:'Vowels',     note:'Visarga — aspirated vowel' },
+  // ── Consonants ──
+  { nepali:'क',  roman:'Ka',     english:'"k" — like "k" in "kite"',               pronun:'kuh',         cat:'Consonants', note:'Velar — unaspirated' },
+  { nepali:'ख',  roman:'Kha',    english:'"kh" — "k" with a breath puff',          pronun:'khuh',        cat:'Consonants', note:'Velar — aspirated' },
+  { nepali:'ग',  roman:'Ga',     english:'"g" — like "g" in "go"',                 pronun:'guh',         cat:'Consonants', note:'Velar — voiced' },
+  { nepali:'घ',  roman:'Gha',    english:'"gh" — "g" with breath',                 pronun:'ghuh',        cat:'Consonants', note:'Velar — voiced aspirated' },
+  { nepali:'ङ',  roman:'Nga',    english:'"ng" — like "ng" in "sing"',             pronun:'nguh',        cat:'Consonants', note:'Velar nasal' },
+  { nepali:'च',  roman:'Cha',    english:'"ch" — like "ch" in "chat"',             pronun:'chuh',        cat:'Consonants', note:'Palatal — unaspirated' },
+  { nepali:'छ',  roman:'Chha',   english:'"chh" — "ch" with breath puff',          pronun:'chhuh',       cat:'Consonants', note:'Palatal — aspirated' },
+  { nepali:'ज',  roman:'Ja',     english:'"j" — like "j" in "jump"',               pronun:'juh',         cat:'Consonants', note:'Palatal — voiced' },
+  { nepali:'झ',  roman:'Jha',    english:'"jh" — "j" with breath',                 pronun:'jhuh',        cat:'Consonants', note:'Palatal — voiced aspirated' },
+  { nepali:'ञ',  roman:'Nya',    english:'"ny" — like "ny" in "canyon"',           pronun:'nyuh',        cat:'Consonants', note:'Palatal nasal' },
+  { nepali:'ट',  roman:'Ta',     english:'"t" — retroflex, tongue curls back',     pronun:'tuh',         cat:'Consonants', note:'Retroflex — unaspirated' },
+  { nepali:'ठ',  roman:'Tha',    english:'"th" — retroflex with breath',           pronun:'thuh',        cat:'Consonants', note:'Retroflex — aspirated' },
+  { nepali:'ड',  roman:'Da',     english:'"d" — retroflex "d"',                    pronun:'duh',         cat:'Consonants', note:'Retroflex — voiced' },
+  { nepali:'ढ',  roman:'Dha',    english:'"dh" — retroflex "d" with breath',       pronun:'dhuh',        cat:'Consonants', note:'Retroflex — voiced aspirated' },
+  { nepali:'ण',  roman:'Na',     english:'"n" — retroflex nasal',                  pronun:'nuh',         cat:'Consonants', note:'Retroflex nasal' },
+  { nepali:'त',  roman:'Ta',     english:'"t" — soft dental (tongue to teeth)',    pronun:'tuh',         cat:'Consonants', note:'Dental — unaspirated' },
+  { nepali:'थ',  roman:'Tha',    english:'"th" — soft dental with breath',         pronun:'thuh',        cat:'Consonants', note:'Dental — aspirated' },
+  { nepali:'द',  roman:'Da',     english:'"d" — soft dental "d"',                  pronun:'duh',         cat:'Consonants', note:'Dental — voiced' },
+  { nepali:'ध',  roman:'Dha',    english:'"dh" — soft dental "d" with breath',    pronun:'dhuh',        cat:'Consonants', note:'Dental — voiced aspirated' },
+  { nepali:'न',  roman:'Na',     english:'"n" — like "n" in "no"',                 pronun:'nuh',         cat:'Consonants', note:'Dental nasal' },
+  { nepali:'प',
